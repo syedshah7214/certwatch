@@ -1,0 +1,12 @@
+{
+ "shop-www.pem": "www.shop.example",
+ "api-gateway.pem": "api.shop.example",
+ "payments.pem": "pay.shop.example",
+ "legacy-admin.pem": "admin.shop.example",
+ "status-page.pem": "status.shop.example",
+ "intranet-wiki.pem": "wiki.corp.example",
+ "old-vpn.pem": "vpn.corp.example",
+ "mail-relay.pem": "mail.corp.example",
+ "wildcard-cdn.pem": "cdn.shop.example",
+ "grafana.pem": "metrics.ops.example"
+}

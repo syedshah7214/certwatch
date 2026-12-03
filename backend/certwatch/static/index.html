@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CertWatch — TLS certificate & chain audit</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23047857'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V9z' fill='none' stroke='white' stroke-width='2.2'/%3E%3Cpath d='M12.5 15.5l2.5 2.5 4.5-5' stroke='white' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+<style>
+:root { --bg:#f2faf6; --card:#ffffff; --ink:#0b2a22; --muted:#5b7369; --line:#d7ebe2; --em:#047857; --em2:#10b981; --teal:#0d9488; --crit:#be123c; --high:#ea580c; --med:#ca8a04; --low:#2563eb; --ok:#059669; --f:"Inter","Segoe UI",system-ui,sans-serif; --mono:"JetBrains Mono",Consolas,monospace; }
+* { box-sizing:border-box; } html,body { margin:0; background:var(--bg); color:var(--ink); font:14.5px/1.55 var(--f); }
+header { background:linear-gradient(90deg,#064e3b,#047857 60%,#0d9488); color:#fff; }
+.bar { max-width:1300px; margin:0 auto; padding:16px 28px; display:flex; align-items:center; gap:12px; }
+.brand { display:flex; align-items:center; gap:10px; font-weight:800; font-size:20px; letter-spacing:-.02em; }
+.bar .r { margin-left:auto; display:flex; gap:10px; align-items:center; }
+.bar a { color:#d1fae5; text-decoration:none; font-weight:600; font-size:13.5px; }
+.hero { max-width:1300px; margin:0 auto; padding:26px 28px 6px; }
+.hero h1 { font-size:clamp(26px,3vw,40px); letter-spacing:-.03em; margin:0 0 8px; line-height:1.1; }
+.hero h1 span { color:var(--em); }
+.hero p { color:#2f4b41; max-width:860px; margin:0; }
+main { max-width:1300px; margin:0 auto; padding:18px 28px 60px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; box-shadow:0 10px 30px -22px rgba(4,120,87,.35); }
+.row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+button, .btn { font:600 13px var(--f); border-radius:10px; padding:9px 15px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
+button.primary, .btn.primary { background:var(--em); color:#fff; border-color:var(--em); }
+button:focus-visible, .btn:focus-within { outline:3px solid #a7f3d0; outline-offset:1px; }
+.verdict { font:800 13px var(--f); padding:6px 14px; border-radius:999px; letter-spacing:.06em; }
+.verdict.FAIL { background:#ffe4e6; color:var(--crit); } .verdict.WARN { background:#fef9c3; color:var(--med); } .verdict.PASS { background:#d1fae5; color:var(--ok); }
+.grid { display:grid; gap:16px; margin-top:16px; } .g5 { grid-template-columns:repeat(5,minmax(0,1fr)); } .g2 { grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); }
+.stat .k { font-size:11.5px; color:var(--muted); font-weight:700; letter-spacing:.07em; text-transform:uppercase; } .stat .v { font-size:30px; font-weight:800; letter-spacing:-.03em; }
+.list { display:grid; gap:10px; }
+.cert { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:14px; align-items:center; border:1px solid var(--line); border-radius:14px; padding:12px 14px; cursor:pointer; background:#fff; }
+.cert:hover { border-color:var(--em2); } .cert.on { border-color:var(--em); box-shadow:0 0 0 3px #d1fae5; }
+.dot { width:12px; height:12px; border-radius:50%; } .critical { background:var(--crit); } .high { background:var(--high); } .medium { background:var(--med); } .low { background:var(--low); } .ok { background:var(--ok); }
+.cert b { display:block; font-size:14px; } .cert .m { color:var(--muted); font-size:12px; font-family:var(--mono); }
+.days { text-align:right; font:800 18px var(--f); } .days small { display:block; font:500 11px var(--f); color:var(--muted); }
+.tags { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; } .tag { font:700 10px var(--f); padding:2px 7px; border-radius:6px; background:#ecfdf5; color:var(--em); letter-spacing:.03em; }
+.tag.critical { background:#ffe4e6; color:var(--crit); } .tag.high { background:#ffedd5; color:var(--high); } .tag.medium { background:#fef9c3; color:#854d0e; } .tag.low { background:#dbeafe; color:var(--low); }
+.chain { display:grid; gap:8px; margin:10px 0; } .link { border:1px solid var(--line); border-radius:12px; padding:10px 12px; position:relative; }
+.link + .link::before { content:"↑ signed by"; position:absolute; top:-14px; left:16px; font:600 10.5px var(--f); color:var(--muted); background:#fff; padding:0 6px; }
+.link b { font-size:13.5px; } .link .role { font:700 10px var(--f); letter-spacing:.08em; text-transform:uppercase; color:var(--teal); }
+.kv { display:grid; grid-template-columns:120px 1fr; gap:3px 10px; font-size:12.5px; margin-top:6px; } .kv span { color:var(--muted); } .kv code { font:11.5px var(--mono); word-break:break-all; }
+.issue { padding:8px 10px; border-radius:10px; margin:6px 0; font-size:13px; background:#f8fafc; border-left:4px solid var(--low); }
+.issue.critical { border-color:var(--crit); background:#fff1f2; } .issue.high { border-color:var(--high); background:#fff7ed; } .issue.medium { border-color:var(--med); background:#fefce8; }
+.cal { display:flex; gap:8px; align-items:flex-end; height:140px; padding-top:8px; }
+.cal div { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; font-size:11px; color:var(--muted); }
+.cal i { width:100%; max-width:46px; background:linear-gradient(180deg,var(--em2),var(--em)); border-radius:8px 8px 3px 3px; display:block; }
+.cal b { color:var(--ink); font-size:12px; }
+.drop { border:2px dashed #a7d8c5; border-radius:14px; padding:14px; text-align:center; color:var(--muted); font-size:13px; }
+.muted { color:var(--muted); } footer { text-align:center; color:var(--muted); font-size:12.5px; padding:20px; }
+@media (max-width:1000px) { .g5 { grid-template-columns:repeat(2,minmax(0,1fr)); } .g2 { grid-template-columns:1fr; } main, .hero { padding-left:14px; padding-right:14px; } .bar { padding:14px; } }
+</style>
+</head>
+<body>
+<header><div class="bar"><div class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4l9 3.5v7c0 6-4 10-9 12-5-2-9-6-9-12v-7z" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M12 15.5l3 3 5-6" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>CertWatch</div>
+<div class="r"><a href="/docs" target="_blank" rel="noreferrer">API docs</a></div></div></header>
+<section class="hero"><h1>The outage nobody planned: <span>an expired certificate.</span></h1>
+<p>CertWatch audits a fleet of TLS certificates offline — expiry, broken or incomplete chains (signatures verified), weak keys, missing SANs, hostname mismatches, self-signed leaves — and shows a renewal calendar so nothing expires by surprise.</p></section>
+<main>
+  <section class="card row" aria-label="Input">
+    <button class="primary" id="demo">Audit demo fleet</button>
+    <label class="btn" for="files">Upload .pem / .crt files</label><input id="files" type="file" accept=".pem,.crt,.cer" multiple hidden />
+    <span class="muted" id="src">Certificates are parsed by your local CertWatch API. Never upload private keys — they are rejected.</span>
+    <span style="margin-left:auto" id="verdict"></span>
+  </section>
+  <div id="out"></div>
+</main>
+<footer>CertWatch · offline X.509 audit with signature-verified chains · python-cryptography · FastAPI</footer>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let R = null, sel = 0;
+async function api(p, o) { const r = await fetch(p, o); const b = await r.json().catch(() => ({})); if (!r.ok) throw new Error(b.detail || r.status); return b; }
+$("#demo").onclick = async () => render(await api("/api/sample"));
+$("#files").onchange = async (e) => {
+  const files = [...e.target.files].slice(0, 500);
+  try { const bundles = await Promise.all(files.map(async (f) => ({ name: f.name, pem: await f.text() }))); render(await api("/api/audit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bundles }) })); }
+  catch (err) { $("#src").textContent = "error: " + err.message; }
+};
+function render(r) {
+  R = r; sel = 0; $("#src").textContent = r.source; $("#verdict").innerHTML = `<span class="verdict ${r.verdict}">${r.verdict}</span>`;
+  const c = r.counts, months = Object.entries(r.renewal_calendar), maxM = Math.max(1, ...months.map(([, n]) => n));
+  $("#out").innerHTML = `
+  <section class="grid g5">
+    <div class="card stat"><div class="k">Certificates</div><div class="v">${r.bundles.length}</div><div class="muted">${r.errors.length} unreadable</div></div>
+    <div class="card stat"><div class="k">Expired</div><div class="v" style="color:var(--crit)">${r.expired}</div><div class="muted">clients reject them now</div></div>
+    <div class="card stat"><div class="k">Expiring ≤ 30 days</div><div class="v" style="color:var(--high)">${r.expiring_30d}</div><div class="muted">renew this sprint</div></div>
+    <div class="card stat"><div class="k">Critical / high</div><div class="v">${c.critical} / ${c.high}</div><div class="muted">${c.medium} medium · ${c.low} low</div></div>
+    <div class="card stat"><div class="k">Healthy</div><div class="v" style="color:var(--ok)">${c.ok}</div><div class="muted">no issues at all</div></div>
+  </section>
+  <section class="grid g2">
+    <div class="card"><div class="k" style="font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.07em">CERTIFICATES — MOST URGENT FIRST</div><div class="list" id="list" style="margin-top:10px"></div></div>
+    <div class="card" id="detail"></div>
+  </section>
+  <section class="card" style="margin-top:16px"><div class="k" style="font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.07em">RENEWAL CALENDAR — CERTIFICATES EXPIRING PER MONTH</div>
+    <div class="cal">${months.map(([m, n]) => `<div><b>${n}</b><i style="height:${(n / maxM) * 100}px"></i>${m}</div>`).join("") || '<p class="muted">nothing ahead</p>'}</div></section>`;
+  $("#list").innerHTML = r.bundles.map((b, i) => `<div class="cert ${i === sel ? "on" : ""}" data-i="${i}" tabindex="0" role="button">
+    <span class="dot ${b.worst}" aria-label="${b.worst}"></span>
+    <div><b>${esc(b.leaf)}</b><span class="m">${esc(b.name)}${b.hostname ? " · expected " + esc(b.hostname) : ""}</span><div class="tags">${b.issues.slice(0, 4).map((x) => `<span class="tag ${x.severity}">${x.kind.replace(/_/g, " ")}</span>`).join("") || '<span class="tag">OK</span>'}</div></div>
+    <div class="days" style="color:${b.days_left < 0 ? "var(--crit)" : b.days_left < 30 ? "var(--high)" : "var(--ink)"}">${b.days_left < 0 ? Math.round(-b.days_left) + "d ago" : Math.round(b.days_left) + "d"}<small>${b.days_left < 0 ? "expired" : "left"}</small></div></div>`).join("");
+  document.querySelectorAll(".cert").forEach((el) => { const go = () => { sel = +el.dataset.i; document.querySelectorAll(".cert").forEach((x) => x.classList.toggle("on", x === el)); detail(); }; el.onclick = go; el.onkeydown = (e) => { if (e.key === "Enter") go(); }; });
+  detail();
+}
+function detail() {
+  const b = R.bundles[sel];
+  $("#detail").innerHTML = `<div class="row" style="justify-content:space-between"><b style="font-size:16px">${esc(b.leaf)}</b><span class="tag ${b.worst}">${b.worst.toUpperCase()}</span></div>
+    ${b.issues.map((x) => `<div class="issue ${x.severity}"><b>${x.kind.replace(/_/g, " ")}</b> — ${esc(x.detail)}</div>`).join("") || '<div class="issue">No issues. ✔</div>'}
+    <div class="chain">${b.certificates.map((c) => `<div class="link"><span class="role">${c.role}</span><br><b>${esc(c.subject)}</b>
+      <div class="kv"><span>issuer</span><span>${esc(c.issuer)}</span><span>valid</span><span>${c.not_before.slice(0, 10)} → ${c.not_after.slice(0, 10)} (${c.lifetime_days} days)</span>
+      <span>key / signature</span><span>${esc(c.key)} · ${esc(c.signature)}</span>${c.sans.length ? `<span>SANs</span><span>${c.sans.map(esc).join(", ")}</span>` : ""}
+      <span>SHA-256</span><code>${c.fingerprint_sha256.slice(0, 47)}…</code></div></div>`).join("")}</div>`;
+}
+$("#demo").click();
+</script>
+</body>
+</html>
